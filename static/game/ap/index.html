@@ -44,7 +44,9 @@
   .chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
   .chip { padding: 6px 14px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; color: var(--dim); white-space: nowrap; }
   .chip.on { background: var(--text); color: var(--body); border-color: var(--text); }
-  .chips.genres { margin-top: 6px; }
+  .chips.genres { margin-top: 6px; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); padding-right: 24px; }
+  /* wide screens: no swiping with a mouse, so let all genres wrap onto a few lines */
+  @media (min-width: 780px) { .chips.genres { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; } }
   .chips.genres .chip { font-size: 12px; padding: 5px 11px; }
   .chip i { font-style: normal; opacity: .55; margin-left: 4px; font-variant-numeric: tabular-nums; }
   .chip.clear { border-style: dashed; }
