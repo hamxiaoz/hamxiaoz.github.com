@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#e9e8e4">
+<title>Game Shelf</title>
+<script>
+  // Google Analytics: only on the live site, matching the Hugo templates' production-only include
+  if (/(^|\.)zurassic\.com$/.test(location.hostname)) {
+    const ga = document.createElement('script'); ga.async = true;
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-HK044STX6K'; document.head.appendChild(ga);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date()); gtag('config', 'G-HK044STX6K');
+  }
+</script>
+<style>
+  :root {
+    --body: #e9e8e4; --panel: #f6f5f2; --line: #dcdad4; --text: #111; --dim: #7c7a74;
+    --screen: #121212; --led: #3fbf5f; --radius: 14px;
+    font-family: "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--body); color: var(--text); }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+  header { position: sticky; top: 0; z-index: 5; background: rgba(233,232,228,.92); backdrop-filter: blur(12px);
+    padding: calc(12px + env(safe-area-inset-top)) 16px 10px; border-bottom: 1px solid var(--line); }
+  .bar { display: flex; align-items: center; gap: 10px; min-height: 40px; max-width: 720px; margin: 0 auto; }
+  .bar h1 { font-size: 22px; font-weight: 400; margin: 0; flex: 1; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .sub { color: var(--dim); font-size: 12px; display: block; letter-spacing: .02em; margin-top: 1px; }
+  .led { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--led); box-shadow: 0 0 6px var(--led); margin-right: 6px; vertical-align: 1px; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; color: var(--text); }
+  .icon-btn:active { background: var(--line); }
+  .tools { max-width: 720px; margin: 0 auto; }
+  .search { margin-top: 10px; width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text); font-size: 16px; outline: none; }
+  .search::placeholder { color: #a3a19a; }
+  .search:focus { border-color: #b9b6ad; }
+  .chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+  .chip { padding: 6px 14px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; color: var(--dim); white-space: nowrap; }
+  .chip.on { background: var(--text); color: var(--body); border-color: var(--text); }
+  .chips.genres { margin-top: 6px; }
+  .chips.genres .chip { font-size: 12px; padding: 5px 11px; }
+  .chip i { font-style: normal; opacity: .55; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .chip.clear { border-style: dashed; }
+
+  main { padding: 6px 0 40px; max-width: 720px; margin: 0 auto; }
+  .intro { margin: 18px 16px 4px; color: var(--dim); font-size: 13px; line-height: 1.5; }
+  .cat { margin: 22px 16px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--dim); display: flex; justify-content: space-between; }
+  .group { margin: 0 12px; background: var(--panel); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 0 rgba(0,0,0,.04); }
+  .prow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+  .prow:last-child, .grow:last-child { border-bottom: 0; }
+  .prow:active, .grow:active { background: #eeede9; }
+  .prow .t { flex: 1; min-width: 0; }
+  .prow .n { font-size: 17px; }
+  .prow .m { font-size: 12px; color: var(--dim); margin-top: 3px; }
+  .prow .c { color: var(--dim); font-variant-numeric: tabular-nums; font-size: 15px; }
+  .prow .c b { color: var(--text); font-weight: 400; font-size: 12px; margin-right: 8px; }
+  .prow .chev { color: #b9b6ad; font-size: 20px; }
+
+  .grow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 16px 9px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+  .thumb { width: 56px; height: 56px; border-radius: 6px; background: var(--screen); flex: none; overflow: hidden; display: grid; place-items: center;
+    color: #5c5c5c; font-size: 18px; padding: 3px; }
+  .thumb img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+  .grow .t { flex: 1; min-width: 0; }
+  .grow .n { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grow .s { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .grow .r { font-size: 11px; letter-spacing: 2px; margin-top: 4px; }
+  .pin { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--led); margin-right: 6px; vertical-align: 2px; }
+  .empty { text-align: center; color: var(--dim); padding: 50px 20px; }
+  .more { display: block; margin: 14px auto; color: var(--dim); font-size: 13px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; }
+  footer { text-align: center; color: #a3a19a; font-size: 11px; padding: 10px 20px 30px; line-height: 1.6; }
+
+  /* game sheet: a white Pocket, screen on top */
+  .scrim { position: fixed; inset: 0; background: rgba(30,30,28,.35); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--body); border-radius: 22px 22px 0 0;
+    max-height: 92vh; overflow-y: auto; overscroll-behavior: contain; transform: translateY(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1);
+    padding: 0 16px calc(24px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; box-shadow: 0 -10px 40px rgba(0,0,0,.15); }
+  .sheet.open { transform: none; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: #c9c6be; margin: 8px auto 12px; }
+  .bezel { background: #2a2a2a; border-radius: 12px; padding: 12px; position: relative; }
+  .nav { position: absolute; top: calc(12px + min(23vh, 35vw) - 18px); width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,.45); color: #eee; font-size: 20px; display: grid; place-items: center; z-index: 2; }
+  .nav.prev { left: 18px; } .nav.next { right: 18px; }
+  .dots i { cursor: pointer; }
+  .shots { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 4px; }
+  .shots::-webkit-scrollbar { display: none; }
+  .shot { flex: 0 0 100%; scroll-snap-align: center; height: min(46vh, 70vw); display: grid; place-items: center; background: var(--screen); position: relative; }
+  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .shot img.px { image-rendering: pixelated; }
+  .shot .lbl { z-index: 1; position: absolute; left: 8px; top: 8px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; background: rgba(0,0,0,.55); padding: 3px 8px; border-radius: 999px; color: #ddd; }
+  .shot .none { color: #5c5c5c; font-size: 13px; }
+  .bezel-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: #8a8a8a; font-size: 10px; letter-spacing: .08em; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: #555; }
+  .dots i.on { background: #eee; }
+  .info { padding: 16px 4px 0; }
+  .info h2 { margin: 0 0 4px; font-size: 22px; font-weight: 400; line-height: 1.25; }
+  .info .std { color: var(--dim); font-size: 13px; }
+  .info .plat { color: var(--dim); font-size: 11px; margin-top: 10px; text-transform: uppercase; letter-spacing: .14em; }
+  .stars { display: flex; gap: 10px; margin: 20px 0 6px; }
+  .stars button { width: 46px; height: 46px; border-radius: 50%; background: var(--panel); border: 1px solid var(--line);
+    font-size: 22px; line-height: 1; color: #c9c6be; display: grid; place-items: center; transition: transform .1s, background .15s; box-shadow: 0 2px 0 #d3d0c8; }
+  .stars button.on { background: var(--text); color: var(--body); border-color: var(--text); box-shadow: 0 2px 0 #000; }
+  .stars button:active { transform: translateY(2px); box-shadow: none; }
+  .hint { font-size: 12px; color: var(--dim); }
+
+  /* hidden landing: a white Pocket */
+  #pocket { position: fixed; inset: 0; z-index: 50; background: #fff; display: grid; place-items: center;
+    transition: opacity .45s ease, transform .45s ease; }
+  #pocket.gone { opacity: 0; transform: scale(1.12); pointer-events: none; }
+  .device { position: relative; height: min(94vh, calc(94vw * 1485 / 900)); aspect-ratio: 900 / 1485;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .device > img { width: 100%; height: 100%; display: block; pointer-events: none; -webkit-user-drag: none; }
+  .lcd { position: absolute; left: 14.22%; top: 7.81%; width: 72%; height: 39.39%; background: rgb(239,239,239); overflow: hidden; }
+  .lcd.flash { animation: flash .35s ease; }
+  @keyframes flash { 50% { background: #fff; } }
+  .logo { position: absolute; left: 38.58%; top: 39.1%; width: 23.1%; will-change: transform; }
+  .hit { position: absolute; border-radius: 50%; cursor: pointer; }
+  .hit::after { content: ''; position: absolute; inset: 22%; border-radius: 50%; background: transparent; transition: background .15s; }
+  .hit.down::after { background: rgba(0,0,0,.08); }
+  .hit.dpad { left: 9.72%; top: 58.42%; width: 25.56%; height: 15.49%; border-radius: 12%; }
+  .hit.dpad::after { inset: 0; border-radius: 12%; }
+  .hit.home { left: 45.56%; top: 85.89%; width: 8.89%; height: 5.39%; }
+  .hit.home::after { inset: 8%; }
+  .hit.btn { width: 12%; height: 7.27%; }
+  .hit.x { left: 69.2%; top: 56.96%; } .hit.y { left: 59.5%; top: 63.06%; }
+  .hit.a { left: 78.8%; top: 63.06%; } .hit.b { left: 69.2%; top: 68.86%; }
+
+  .home-link { display: grid; place-items: center; width: 38px; height: 38px; }
+  .home-link img { height: 24px; width: auto; display: block; }   /* same as the main site's .nav-logo img */
+  .pocket-home { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; }
+  /* wide screens: pin the logo to the window's top-left corner, like on the Pocket screen */
+  @media (min-width: 780px) { .header-home { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; } }
+
+  /* menu */
+  .menu { position: fixed; top: calc(56px + env(safe-area-inset-top)); right: 12px; z-index: 22; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; min-width: 230px; overflow: hidden; display: none; box-shadow: 0 12px 30px rgba(0,0,0,.12); }
+  .menu.open { display: block; }
+  .menu button { display: block; width: 100%; text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .menu button:last-child { border-bottom: 0; }
+  .menu small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: var(--text); color: var(--body); padding: 10px 16px; border-radius: 999px; font-size: 14px; transition: all .2s; z-index: 30; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<div id="pocket" aria-hidden="false">
+  <a class="home-link pocket-home" href="/" aria-label="zurassic.com home"><img src="/assets/images/zurassic.png" alt="zurassic.com" width="24" height="24"></a>
+  <div class="device" id="device">
+    <img src="/assets/images/game-ap-pocket-white.webp" alt="Analogue Pocket" width="900" height="1485">
+    <div class="lcd" id="lcd">
+      <svg class="logo" id="logo" viewBox="0 0 150 131" aria-hidden="true">
+        <circle cx="31.5" cy="99" r="31.5" fill="#000"/>
+        <line x1="76.5" y1="32" x2="117" y2="99" stroke="#000" stroke-width="64" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="hit dpad" data-k="dpad"></div>
+    <div class="hit btn x" data-k="jump"></div><div class="hit btn y" data-k="spin"></div>
+    <div class="hit btn a" data-k="jump"></div><div class="hit btn b" data-k="spin"></div>
+    <div class="hit home" data-k="home" aria-label="Open"></div>
+  </div>
+</div>
+<header>
+  <div class="bar">
+    <a class="home-link header-home" href="/" aria-label="zurassic.com home"><img src="/assets/images/zurassic.png" alt="zurassic.com" width="24" height="24"></a>
+    <button class="icon-btn" id="back" hidden aria-label="Back">‹</button>
+    <h1 id="title">Game Shelf<span class="sub" id="subtitle"></span></h1>
+    <button class="icon-btn" id="menuBtn" aria-label="Menu">⋯</button>
+  </div>
+  <div class="tools">
+  <input class="search" id="q" type="search" placeholder="Search games" autocomplete="off">
+  <div class="chips" id="chips"></div>
+  <div class="chips genres" id="genres"></div>
+  </div>
+</header>
+<main id="main"></main>
+
+<div class="menu" id="menu">
+  <button id="exportBtn">Export ratings<small>Save a backup file</small></button>
+  <button id="importBtn">Import ratings<small>Restore from a backup file</small></button>
+</div>
+<input type="file" id="file" accept="application/json,.json" hidden>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+const KEY = 'gameShelf.ratings.v1';
+const PLATS = SHELF.platforms;
+const CATS = ['Handheld', 'Console', 'Arcade', 'Arcade Multi', 'Computer'];
+const FILTERS = [['all', 'All'], ['rated', 'Rated'], ['unrated', 'Unrated'], ['top', '★ 4+']];
+let ratings = load();
+let filter = 'all';
+const picked = new Set();   // selected genres (any of them matches)
+const $ = id => document.getElementById(id);
+
+// --- data ---
+for (const p of PLATS) {
+  p.items = p.games.map(([card, std, box, title, snap, gi]) => ({
+    p, card, std, genre: gi >= 0 ? SHELF.genres[gi] : 'Unknown', sameName: !!std && std.toLowerCase() === card.replace(/^0 /, '').toLowerCase(), pics: { Named_Boxarts: box, Named_Titles: title, Named_Snaps: snap }, pinned: card.startsWith('0 '), name: card.replace(/^0 /, ''),
+    id: p.id + '/' + card, hay: (card + ' ' + (std || '')).toLowerCase(),
+  }));
+  p.items.sort((a, b) => (b.pinned - a.pinned) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+}
+const ALL = PLATS.flatMap(p => p.items);
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
+function save() { localStorage.setItem(KEY, JSON.stringify(ratings)); }
+const rating = g => ratings[g.id]?.stars || 0;
+const passRating = g => filter === 'all' || (filter === 'rated' ? rating(g) > 0 : filter === 'unrated' ? !rating(g) : rating(g) >= 4);
+const passSearch = (g, q) => !q || q.split(/\s+/).every(w => g.hay.includes(w));
+const pass = g => passRating(g) && (!picked.size || picked.has(g.genre));
+
+// --- pictures from libretro-thumbnails on GitHub ---
+const safe = s => s.replace(/[&*\/:`<>?\\|"]/g, '_');
+// pics[kind]: 0 = none, 1 = file named after the standard name, or the real file name (another region / followed link)
+function pic(g, kind) {
+  const v = g.pics[kind];
+  if (!v || !g.p.repo) return null;
+  // a value like "FBNeo_-_Arcade_Games|name" says the picture lives in another libretro collection
+  const [repo, file] = v === 1 ? [g.p.repo, safe(g.std)] : v.includes('|') ? v.split('|') : [g.p.repo, v];
+  return `https://raw.githubusercontent.com/libretro-thumbnails/${repo}/master/${kind}/${encodeURIComponent(file)}.png`;
+}
+const initial = g => (g.name.match(/[A-Za-z0-9]/) || ['?'])[0].toUpperCase();
+function thumbHTML(g) {
+  const u = pic(g, 'Named_Titles') || pic(g, 'Named_Snaps') || pic(g, 'Named_Boxarts');
+  return `<div class="thumb">${u ? `<img loading="lazy" src="${u}" alt="" onerror="this.replaceWith(document.createTextNode('${initial(g)}'))">` : initial(g)}</div>`;
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const starText = n => n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '';
+
+// --- views ---
+function route() { const [, pid] = location.hash.match(/^#\/([^/]+)/) || []; return PLATS.find(p => p.id === decodeURIComponent(pid || '')); }
+
+function render() {
+  const plat = route(), q = $('q').value.trim().toLowerCase();
+  $('chips').innerHTML = FILTERS.map(([k, l]) => `<button class="chip ${k === filter ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
+  $('back').hidden = !plat;
+  const rated = Object.keys(ratings).length;
+  $('title').innerHTML = (plat ? esc(plat.name) : 'Game Shelf') +
+    `<span class="sub">${plat ? `${plat.maker} · ${plat.year} · ${plat.items.length.toLocaleString()} games`
+      : `<span class="led"></span>Analogue Pocket · ${ALL.length.toLocaleString()} games · ${rated.toLocaleString()} rated`}</span>`;
+  $('q').placeholder = plat ? `Search ${plat.name}` : 'Search all games';
+  renderGenres(plat, q);
+  if (q || plat || filter !== 'all' || picked.size) return renderGames(plat, q);
+  renderHome();
+}
+
+// genre chips: genres present in the current scope (all games or one system), most common first; Unknown last
+function renderGenres(plat, q) {
+  const n = {};
+  for (const g of (plat ? plat.items : ALL)) if (passRating(g) && passSearch(g, q)) n[g.genre] = (n[g.genre] || 0) + 1;
+  for (const k of picked) n[k] ??= 0;
+  // selected genres first (so they and Clear stay in view), then most common; Unknown last
+  const keys = Object.keys(n).sort((a, b) => picked.has(b) - picked.has(a) || (a === 'Unknown') - (b === 'Unknown') || n[b] - n[a] || a.localeCompare(b));
+  $('genres').innerHTML = (picked.size ? '<button class="chip clear" data-g="">Clear</button>' : '') +
+    keys.map(k => `<button class="chip ${picked.has(k) ? 'on' : ''}" data-g="${esc(k)}">${esc(k)}<i>${n[k].toLocaleString()}</i></button>`).join('');
+}
+
+function renderHome() {
+  const byCat = {};
+  for (const p of PLATS) (byCat[p.cat] ||= []).push(p);
+  const order = [...CATS, ...Object.keys(byCat).filter(c => !CATS.includes(c))].filter(c => byCat[c]);
+  $('main').innerHTML = order.map(c => {
+    const ps = byCat[c].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));
+    const n = ps.reduce((s, p) => s + p.items.length, 0);
+    return `<div class="cat"><span>${c}</span><span>${n.toLocaleString()}</span></div><div class="group">` + ps.map(p => {
+      const r = p.items.filter(g => rating(g)).length;
+      return `<button class="prow" data-p="${esc(p.id)}"><div class="t"><div class="n">${esc(p.name)}</div>
+        <div class="m">${esc(p.maker)}${p.year ? ' · ' + p.year : ''}</div></div>
+        <span class="c">${r ? `<b>★ ${r}</b>` : ''}${p.items.length.toLocaleString()}</span><span class="chev">›</span></button>`;
+    }).join('') + '</div>';
+  }).join('') + `<footer>A personal library. Not affiliated with Analogue.<br>Pictures from the libretro thumbnails project.</footer>`;
+}
+
+let shown = [], limit = 200;
+function renderGames(plat, q) {
+  shown = (plat ? plat.items : ALL).filter(g => pass(g) && passSearch(g, q));
+  limit = 200; drawGames(!plat);
+}
+function drawGames(showPlat) {
+  if (!shown.length) { $('main').innerHTML = `<div class="empty">No games here.</div>`; return; }
+  $('main').innerHTML = `<div class="cat"><span>${shown.length.toLocaleString()} games</span></div><div class="group">` +
+    shown.slice(0, limit).map((g, i) => `<button class="grow" data-i="${i}">${thumbHTML(g)}<div class="t">
+      <div class="n">${g.pinned ? '<span class="pin"></span>' : ''}${esc(g.name)}</div>
+      <div class="s">${showPlat ? esc(g.p.name) + (g.std && !g.sameName ? ' · ' : '') : ''}${g.std && !g.sameName ? esc(g.std) : ''}</div>
+      ${rating(g) ? `<div class="r">${starText(rating(g))}</div>` : ''}</div></button>`).join('') + '</div>' +
+    (shown.length > limit ? `<button class="more" id="more">Show more (${(shown.length - limit).toLocaleString()} left)</button>` : '');
+}
+
+// --- game sheet ---
+let current = null;
+function openGame(g) {
+  current = g;
+  let kinds = [['Named_Boxarts', 'Box'], ['Named_Titles', 'Title'], ['Named_Snaps', 'Gameplay']].filter(([k]) => pic(g, k));
+  if (!kinds.length) kinds = [['', 'No picture']];
+  $('sheet').innerHTML = `<div class="grab"></div>
+    <div class="bezel">${kinds.length > 1 ? '<button class="nav prev" data-nav="-1" aria-label="Previous picture">‹</button><button class="nav next" data-nav="1" aria-label="Next picture">›</button>' : ''}<div class="shots" id="shots">${kinds.map(([k, l]) => {
+      const u = k && pic(g, k);
+      return `<div class="shot">${u ? `<span class="lbl">${l}</span>` : ''}${u ? `<img src="${u}" alt="${l}" class="${k === 'Named_Boxarts' ? '' : 'px'}" onerror="this.outerHTML='<span class=none>No picture</span>'">` : '<span class="none">No picture</span>'}</div>`;
+    }).join('')}</div>
+    <div class="bezel-foot"><span>${esc(g.p.name.toUpperCase())}</span><div class="dots" id="dots">${kinds.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div></div>
+    <div class="info"><h2>${esc(g.name)}</h2>
+      ${g.sameName ? '' : `<div class="std">${g.std ? esc(g.std) : 'No standard name found'}</div>`}
+      <div class="plat">${esc(g.p.name)}${g.p.year ? ' · ' + g.p.year : ''}</div>
+      <div class="stars" id="stars"></div><div class="hint">Tap a star to rate. Tap it again to clear.</div></div>`;
+  drawStars();
+  $('shots').onscroll = e => { const i = Math.round(e.target.scrollLeft / e.target.clientWidth);
+    [...$('dots').children].forEach((d, j) => d.classList.toggle('on', i === j)); };
+  document.body.style.overflow = 'hidden'; $('scrim').classList.add('open'); $('sheet').classList.add('open'); $('sheet').scrollTop = 0;
+  if (!history.state?.sheet) history.pushState({ sheet: 1 }, '');
+}
+function drawStars() {
+  const n = rating(current);
+  $('stars').innerHTML = [1, 2, 3, 4, 5].map(i => `<button class="${i <= n ? 'on' : ''}" data-s="${i}" aria-label="${i} stars">★</button>`).join('');
+}
+function closeSheet() { document.body.style.overflow = ''; $('scrim').classList.remove('open'); $('sheet').classList.remove('open'); current = null; render(); }
+
+// --- events ---
+$('main').onclick = e => {
+  const p = e.target.closest('[data-p]'); if (p) { location.hash = '#/' + encodeURIComponent(p.dataset.p); return; }
+  const g = e.target.closest('[data-i]'); if (g) return openGame(shown[+g.dataset.i]);
+  if (e.target.id === 'more') { limit += 300; drawGames(!route()); }
+};
+$('sheet').onclick = e => {
+  const sh = $('shots'), w = sh && sh.clientWidth;
+  const nv = e.target.closest('[data-nav]');
+  if (nv) { const i = Math.round(sh.scrollLeft / w) + +nv.dataset.nav; const n = sh.children.length; sh.scrollTo({ left: ((i + n) % n) * w, behavior: 'smooth' }); return; }
+  const dot = e.target.closest('#dots i');
+  if (dot) { sh.scrollTo({ left: [...dot.parentNode.children].indexOf(dot) * w, behavior: 'smooth' }); return; }
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  const s = +b.dataset.s;
+  if (rating(current) === s) delete ratings[current.id];
+  else ratings[current.id] = { stars: s, at: new Date().toISOString().slice(0, 10) };
+  save(); drawStars();
+};
+$('scrim').onclick = () => history.back();
+window.onpopstate = () => { if ($('sheet').classList.contains('open')) closeSheet(); };
+$('chips').onclick = e => { const c = e.target.closest('[data-f]'); if (c) { filter = c.dataset.f; render(); } };
+$('genres').onclick = e => {
+  const c = e.target.closest('[data-g]'); if (!c) return;
+  const k = c.dataset.g;
+  if (!k) picked.clear(); else picked.has(k) ? picked.delete(k) : picked.add(k);
+  render(); $('genres').scrollTo({ left: 0, behavior: 'smooth' });   // selections move to the front: show them
+};
+$('q').oninput = render;
+$('back').onclick = () => { location.hash = ''; };
+window.onhashchange = () => { $('q').value = ''; render(); window.scrollTo(0, 0); };
+
+$('menuBtn').onclick = e => {
+  e.stopPropagation();
+  const r = $('menuBtn').getBoundingClientRect(), m = $('menu');   // open right under the ⋯ button, right edges lined up
+  m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(8, innerWidth - r.right) + 'px';
+  m.classList.toggle('open');
+};
+addEventListener('resize', () => $('menu').classList.remove('open'));
+document.addEventListener('click', e => { if (!e.target.closest('#menu')) $('menu').classList.remove('open'); });
+$('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify({ app: 'game-shelf', version: 1, exported: new Date().toISOString(), ratings }, null, 1)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `game-shelf-ratings-${new Date().toISOString().slice(0, 10)}.json` });
+  a.click(); URL.revokeObjectURL(a.href); $('menu').classList.remove('open');
+  toast(`Exported ${Object.keys(ratings).length} ratings`);
+};
+$('importBtn').onclick = () => { $('file').click(); $('menu').classList.remove('open'); };
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (!d.ratings) throw 0;
+    const n = Object.keys(d.ratings).length;
+    if (!confirm(`Replace your ${Object.keys(ratings).length} ratings with ${n} from this file?`)) return;
+    ratings = d.ratings; save(); render(); toast(`Imported ${n} ratings`);
+  } catch { toast('That file is not a Game Shelf backup'); }
+  e.target.value = '';
+};
+let tt; function toast(m) { $('toast').textContent = m; $('toast').classList.add('show'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('show'), 2200); }
+
+// --- hidden Pocket: d-pad bounces the logo, home button opens the shelf ---
+const pos = { x: 0, y: 0 };
+const logoEl = $('logo'), lcd = $('lcd');
+const T = () => `translate(${pos.x}px, ${pos.y}px)`;
+function bounds() {
+  const L = lcd.getBoundingClientRect();
+  const lw = L.width * .231, lh = lw * 131 / 150, bx = L.width * .3858, by = L.height * .391;
+  return { minX: -bx, maxX: L.width - lw - bx, minY: -by, maxY: L.height - lh - by, step: L.width * .2 };
+}
+function move(dx, dy) {
+  const b = bounds(), from = T();
+  const nx = pos.x + dx * b.step, ny = pos.y + dy * b.step;
+  const cx = Math.min(b.maxX, Math.max(b.minX, nx)), cy = Math.min(b.maxY, Math.max(b.minY, ny));
+  const hit = cx !== nx || cy !== ny;
+  pos.x = cx; pos.y = cy;
+  const to = T();
+  logoEl.getAnimations().forEach(a => a.cancel());
+  if (!hit) {
+    logoEl.style.transformOrigin = 'center';
+    logoEl.animate([{ transform: from }, { transform: to }], { duration: 420, easing: 'cubic-bezier(.34,1.7,.64,1)' });
+  } else {   // hit a wall: squash against it, then spring back
+    const sq = dx ? 'scale(.7, 1.2)' : 'scale(1.2, .7)';
+    const back = `translate(${pos.x - dx * b.step * .25}px, ${pos.y - dy * b.step * .25}px)`;
+    logoEl.style.transformOrigin = dx > 0 ? 'right center' : dx < 0 ? 'left center' : dy > 0 ? 'center bottom' : 'center top';
+    logoEl.animate([{ transform: from }, { transform: to + ' ' + sq, offset: .35 }, { transform: back, offset: .7 }, { transform: to }],
+      { duration: 520, easing: 'ease-out' });
+  }
+  logoEl.style.transform = to;
+}
+function jump() { const t = T(); logoEl.style.transformOrigin = 'center';
+  logoEl.animate([{ transform: t }, { transform: t + ' translateY(-45%) scale(1.05, .95)', offset: .4 }, { transform: t + ' scale(1.15, .85)', offset: .8 }, { transform: t }], { duration: 520, easing: 'ease-out' }); }
+function spin() { const t = T(); logoEl.style.transformOrigin = 'center';
+  logoEl.animate([{ transform: t + ' rotate(0)' }, { transform: t + ' rotate(360deg)' }], { duration: 600, easing: 'cubic-bezier(.5,0,.3,1.3)' }); }
+function openShelf() {
+  lcd.classList.remove('flash'); void lcd.offsetWidth; lcd.classList.add('flash');
+  setTimeout(() => { $('pocket').classList.add('gone'); $('pocket').setAttribute('aria-hidden', 'true'); }, 320);
+}
+function press(el) { el.classList.add('down'); setTimeout(() => el.classList.remove('down'), 140); }
+$('device').addEventListener('pointerdown', e => {
+  const h = e.target.closest('.hit'); if (!h) return;
+  e.preventDefault(); press(h);
+  const k = h.dataset.k;
+  if (k === 'dpad') {
+    const r = h.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+    Math.abs(x) > Math.abs(y) ? move(Math.sign(x), 0) : move(0, Math.sign(y));
+  } else if (k === 'home') openShelf();
+  else if (k === 'jump') jump();
+  else spin();
+});
+document.addEventListener('keydown', e => {
+  if ($('pocket').classList.contains('gone')) return;
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (d) { e.preventDefault(); move(...d); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openShelf(); }
+  else if (e.key === 'z') jump(); else if (e.key === 'x') spin();
+});
+// tap the title on the home list to go back to the Pocket
+$('title').onclick = () => { if (!route() && !$('q').value) { $('pocket').classList.remove('gone'); $('pocket').setAttribute('aria-hidden', 'false'); } };
+
+render();
+</script>
+</body>
+</html>
