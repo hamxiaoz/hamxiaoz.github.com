@@ -179,6 +179,7 @@
   <div class="tools">
   <input class="search" id="q" type="search" placeholder="Search games" autocomplete="off">
   <div class="chips" id="chips"></div>
+  <div class="chips" id="sorts"></div>
   <div class="chips genres" id="genres"></div>
   </div>
 </header>
@@ -200,7 +201,11 @@ const PLATS = SHELF.platforms;
 const CATS = ['Handheld', 'Console', 'Arcade', 'Arcade Multi', 'Computer'];
 const FILTERS = [['all', 'All'], ['rated', 'Rated'], ['unrated', 'Unrated'], ['top', '★ 4+']];
 let ratings = load();
+const SORTS = [['name', 'A–Z'], ['year', 'Year']];
+const KINDS = [['any', 'All arcade'], ['game', 'Arcade games'], ['machine', 'Arcade machines']];
 let filter = 'all';
+let sort = localStorage.getItem('gameShelf.sort') === 'year' ? 'year' : 'name';
+let kind = 'any';   // arcade kind: single games (cat Arcade) or machine boards (cat Arcade Multi)
 const picked = new Set();   // selected genres (any of them matches)
 const $ = id => document.getElementById(id);
 
@@ -219,7 +224,9 @@ function save() { localStorage.setItem(KEY, JSON.stringify(ratings)); }
 const rating = g => ratings[g.id]?.stars || 0;
 const passRating = g => filter === 'all' || (filter === 'rated' ? rating(g) > 0 : filter === 'unrated' ? !rating(g) : rating(g) >= 4);
 const passSearch = (g, q) => !q || q.split(/\s+/).every(w => g.hay.includes(w));
-const pass = g => passRating(g) && (!picked.size || picked.has(g.genre));
+const passKind = p => kind === 'any' || p.cat === (kind === 'game' ? 'Arcade' : 'Arcade Multi');
+const pass = g => passRating(g) && passKind(g.p) && (!picked.size || picked.has(g.genre));
+const yearOf = p => p.year || 9999;   // systems with no year go last
 
 // --- pictures from libretro-thumbnails on GitHub ---
 const safe = s => s.replace(/[&*\/:`<>?\\|"]/g, '_');
@@ -245,6 +252,8 @@ function route() { const [, pid] = location.hash.match(/^#\/([^/]+)/) || []; ret
 function render() {
   const plat = route(), q = $('q').value.trim().toLowerCase();
   $('chips').innerHTML = FILTERS.map(([k, l]) => `<button class="chip ${k === filter ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
+  $('sorts').innerHTML = SORTS.map(([k, l]) => `<button class="chip ${k === sort ? 'on' : ''}" data-o="${k}">${l}</button>`).join('') +
+    (plat ? '' : KINDS.map(([k, l]) => `<button class="chip ${k === kind ? 'on' : ''}" data-k="${k}">${l}</button>`).join(''));
   $('back').hidden = !plat;
   const rated = Object.keys(ratings).length;
   $('title').innerHTML = (plat ? esc(plat.name) : 'Game Shelf') +
@@ -259,7 +268,7 @@ function render() {
 // genre chips: genres present in the current scope (all games or one system), most common first; Unknown last
 function renderGenres(plat, q) {
   const n = {};
-  for (const g of (plat ? plat.items : ALL)) if (passRating(g) && passSearch(g, q)) n[g.genre] = (n[g.genre] || 0) + 1;
+  for (const g of (plat ? plat.items : ALL)) if (passRating(g) && passKind(g.p) && passSearch(g, q)) n[g.genre] = (n[g.genre] || 0) + 1;
   for (const k of picked) n[k] ??= 0;
   // selected genres first (so they and Clear stay in view), then most common; Unknown last
   const keys = Object.keys(n).sort((a, b) => picked.has(b) - picked.has(a) || (a === 'Unknown') - (b === 'Unknown') || n[b] - n[a] || a.localeCompare(b));
@@ -269,10 +278,11 @@ function renderGenres(plat, q) {
 
 function renderHome() {
   const byCat = {};
-  for (const p of PLATS) (byCat[p.cat] ||= []).push(p);
+  for (const p of PLATS) if (passKind(p)) (byCat[p.cat] ||= []).push(p);
   const order = [...CATS, ...Object.keys(byCat).filter(c => !CATS.includes(c))].filter(c => byCat[c]);
   $('main').innerHTML = order.map(c => {
-    const ps = byCat[c].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));
+    const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true });
+    const ps = byCat[c].sort((a, b) => (sort === 'year' ? yearOf(a) - yearOf(b) : 0) || byName(a, b));
     const n = ps.reduce((s, p) => s + p.items.length, 0);
     return `<div class="cat"><span>${c}</span><span>${n.toLocaleString()}</span></div><div class="group">` + ps.map(p => {
       const r = p.items.filter(g => rating(g)).length;
@@ -286,6 +296,7 @@ function renderHome() {
 let shown = [], limit = 200;
 function renderGames(plat, q) {
   shown = (plat ? plat.items : ALL).filter(g => pass(g) && passSearch(g, q));
+  if (sort === 'year') shown.sort((a, b) => yearOf(a.p) - yearOf(b.p));   // stable: keeps system, then name order
   limit = 200; drawGames(!plat);
 }
 function drawGames(showPlat) {
@@ -347,6 +358,12 @@ $('sheet').onclick = e => {
 $('scrim').onclick = () => history.back();
 window.onpopstate = () => { if ($('sheet').classList.contains('open')) closeSheet(); };
 $('chips').onclick = e => { const c = e.target.closest('[data-f]'); if (c) { filter = c.dataset.f; render(); } };
+$('sorts').onclick = e => {
+  const o = e.target.closest('[data-o]'), k = e.target.closest('[data-k]');
+  if (o) { sort = o.dataset.o; localStorage.setItem('gameShelf.sort', sort); }
+  else if (k) kind = k.dataset.k; else return;
+  render();
+};
 $('genres').onclick = e => {
   const c = e.target.closest('[data-g]'); if (!c) return;
   const k = c.dataset.g;
