@@ -202,10 +202,9 @@ const CATS = ['Handheld', 'Console', 'Arcade', 'Arcade Multi', 'Computer'];
 const FILTERS = [['all', 'All'], ['rated', 'Rated'], ['unrated', 'Unrated'], ['top', '★ 4+']];
 let ratings = load();
 const SORTS = [['name', 'A–Z'], ['year', 'Year']];
-const KINDS = [['any', 'All arcade'], ['game', 'Arcade games'], ['machine', 'Arcade machines']];
 let filter = 'all';
 let sort = localStorage.getItem('gameShelf.sort') === 'year' ? 'year' : 'name';
-let kind = 'any';   // arcade kind: single games (cat Arcade) or machine boards (cat Arcade Multi)
+let showArcadeGames = false;   // single-game arcade cores (cat Arcade) are hidden until toggled on; machine boards (Arcade Multi) always show
 const picked = new Set();   // selected genres (any of them matches)
 const $ = id => document.getElementById(id);
 
@@ -224,7 +223,7 @@ function save() { localStorage.setItem(KEY, JSON.stringify(ratings)); }
 const rating = g => ratings[g.id]?.stars || 0;
 const passRating = g => filter === 'all' || (filter === 'rated' ? rating(g) > 0 : filter === 'unrated' ? !rating(g) : rating(g) >= 4);
 const passSearch = (g, q) => !q || q.split(/\s+/).every(w => g.hay.includes(w));
-const passKind = p => kind === 'any' || p.cat === (kind === 'game' ? 'Arcade' : 'Arcade Multi');
+const passKind = p => showArcadeGames || p.cat !== 'Arcade';
 const pass = g => passRating(g) && passKind(g.p) && (!picked.size || picked.has(g.genre));
 const yearOf = p => p.year || 9999;   // systems with no year go last
 
@@ -253,7 +252,7 @@ function render() {
   const plat = route(), q = $('q').value.trim().toLowerCase();
   $('chips').innerHTML = FILTERS.map(([k, l]) => `<button class="chip ${k === filter ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
   $('sorts').innerHTML = SORTS.map(([k, l]) => `<button class="chip ${k === sort ? 'on' : ''}" data-o="${k}">${l}</button>`).join('') +
-    (plat ? '' : KINDS.map(([k, l]) => `<button class="chip ${k === kind ? 'on' : ''}" data-k="${k}">${l}</button>`).join(''));
+    (plat ? '' : `<button class="chip ${showArcadeGames ? 'on' : ''}" data-k="1">Arcade games</button>`);
   $('back').hidden = !plat;
   const rated = Object.keys(ratings).length;
   $('title').innerHTML = (plat ? esc(plat.name) : 'Game Shelf') +
@@ -361,7 +360,7 @@ $('chips').onclick = e => { const c = e.target.closest('[data-f]'); if (c) { fil
 $('sorts').onclick = e => {
   const o = e.target.closest('[data-o]'), k = e.target.closest('[data-k]');
   if (o) { sort = o.dataset.o; localStorage.setItem('gameShelf.sort', sort); }
-  else if (k) kind = k.dataset.k; else return;
+  else if (k) showArcadeGames = !showArcadeGames; else return;
   render();
 };
 $('genres').onclick = e => {
